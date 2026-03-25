@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rummy 13 🃏</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --felt: #1a6b3c;
+    --felt-dark: #0f4726;
+    --felt-light: #217a46;
+    --gold: #d4a847;
+    --gold-light: #f0c860;
+    --cream: #fdf6e3;
+    --card-red: #c0392b;
+    --card-black: #1a1a2e;
+    --card-bg: #fff;
+    --shadow-card: 0 4px 16px rgba(0,0,0,0.35);
+    --shadow-heavy: 0 8px 32px rgba(0,0,0,0.5);
+    --radius: 12px;
+    --card-w: 72px;
+    --card-h: 108px;
+    --ui-font: 'DM Sans', sans-serif;
+    --display-font: 'Playfair Display', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; }
+  html, body { height: 100%; overflow: hidden; background: var(--felt-dark); font-family: var(--ui-font); }
+
+  /* ── Lobby ── */
+  #lobby {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100vh; padding: 20px;
+    background: radial-gradient(ellipse at center, #1a6b3c 0%, #0a3520 100%);
+  }
+  .lobby-card {
+    background: linear-gradient(145deg, #1e1e1e, #111);
+    border: 2px solid var(--gold);
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%; max-width: 460px;
+    box-shadow: 0 0 60px rgba(212,168,71,0.2), var(--shadow-heavy);
+  }
+  .lobby-title {
+    font-family: var(--display-font);
+    font-size: 2.8rem; font-weight: 900;
+    color: var(--gold-light);
+    text-align: center; margin-bottom: 6px;
+    text-shadow: 0 0 30px rgba(212,168,71,0.4);
+  }
+  .lobby-sub { text-align: center; color: #888; font-size: 0.85rem; margin-bottom: 32px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 28px; background: #0a0a0a; border-radius: 10px; padding: 4px; }
+  .tab-btn {
+    flex: 1; padding: 10px; border: none; background: transparent;
+    color: #888; font-family: var(--ui-font); font-size: 0.9rem; font-weight: 600;
+    border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  }
+  .tab-btn.active { background: var(--gold); color: #000; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: flex; flex-direction: column; gap: 14px; }
+  .field-label { font-size: 0.8rem; color: #aaa; font-weight: 500; margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; padding: 12px 16px;
+    background: #0a0a0a; border: 1.5px solid #333;
+    border-radius: 10px; color: #fff;
+    font-family: var(--ui-font); font-size: 1rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--gold); }
+  .field select option { background: #1a1a1a; }
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--gold), #b8922e);
+    border: none; border-radius: 12px;
+    color: #000; font-family: var(--ui-font); font-size: 1.05rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s; margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(212,168,71,0.4); }
+  .btn-primary:active { transform: translateY(0); }
+  .ws-row { display: flex; gap: 8px; }
+  .ws-row input { flex: 1; }
+  .ws-row .btn-sm {
+    padding: 12px 16px; background: #222; border: 1.5px solid #444;
+    border-radius: 10px; color: #aaa; cursor: pointer; white-space: nowrap;
+    font-size: 0.85rem; transition: all 0.2s;
+  }
+  .ws-row .btn-sm:hover { border-color: var(--gold); color: var(--gold); }
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .status-dot.connected { background: #2ecc71; box-shadow: 0 0 6px #2ecc71; }
+  .status-dot.disconnected { background: #e74c3c; }
+  #conn-status { font-size: 0.8rem; color: #888; text-align: center; margin-top: 16px; }
+
+  /* ── Game Table ── */
+  #game { display: none; height: 100vh; flex-direction: column; overflow: hidden; }
+
+  .top-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 16px;
+    background: linear-gradient(90deg, #0a0a0a, #111);
+    border-bottom: 1px solid rgba(212,168,71,0.2);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .table-id-badge {
+    font-family: var(--display-font); color: var(--gold);
+    font-size: 1rem; font-weight: 700; letter-spacing: 1px;
+  }
+  .player-chips { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+  .player-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 0.78rem; font-weight: 600;
+    border: 1.5px solid transparent; transition: all 0.3s;
+    background: #1a1a1a;
+  }
+  .player-chip.active-turn { border-color: var(--gold); background: rgba(212,168,71,0.15); color: var(--gold-light); }
+  .player-chip.disconnected-chip { opacity: 0.45; }
+  .chip-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .chip-dot.online { background: #2ecc71; }
+  .chip-cards { font-size: 0.7rem; color: #888; }
+  .top-actions { display: flex; gap: 8px; margin-left: auto; }
+  .top-btn {
+    padding: 6px 14px; border-radius: 8px; border: 1.5px solid #333;
+    background: transparent; color: #aaa; cursor: pointer; font-size: 0.8rem;
+    font-family: var(--ui-font); font-weight: 600; transition: all 0.2s;
+  }
+  .top-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .top-btn.danger { border-color: #c0392b44; color: #c0392b; }
+  .top-btn.danger:hover { border-color: #c0392b; background: rgba(192,57,43,0.1); }
+
+  /* ── Center Table ── */
+  .table-area {
+    flex: 1; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .felt-table {
+    width: 100%; height: 100%;
+    background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 20px; padding: 16px;
+    position: relative;
+  }
+
+  /* Timer */
+  .turn-info {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    text-align: center; z-index: 10;
+  }
+  .turn-name {
+    font-family: var(--display-font); color: var(--gold-light);
+    font-size: 1.1rem; font-weight: 700;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .timer-bar-wrap {
+    width: 200px; height: 6px; background: rgba(0,0,0,0.4);
+    border-radius: 3px; margin-top: 6px; overflow: hidden;
+  }
+  .timer-bar {
+    height: 100%; background: var(--gold);
+    border-radius: 3px; transition: width 1s linear, background 0.5s;
+    width: 100%;
+  }
+  .timer-bar.urgent { background: #e74c3c; }
+  .timer-text { font-size: 0.75rem; color: rgba(255,255,255,0.7); margin-top: 3px; }
+
+  /* Deck & Discard area */
+  .deck-area {
+    display: flex; gap: 24px; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .pile-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .pile-label { font-size: 0.72rem; color: rgba(255,255,255,0.6); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .card {
+    width: var(--card-w); height: var(--card-h);
+    background: var(--card-bg);
+    border-radius: 10px;
+    box-shadow: var(--shadow-card);
+    display: flex; flex-direction: column; align-items: flex-start;
+    padding: 5px 6px;
+    cursor: pointer; position: relative;
+    border: 2px solid transparent;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    user-select: none; flex-shrink: 0;
+    font-family: var(--display-font);
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  .card.red { color: var(--card-red); }
+  .card.black { color: var(--card-black); }
+  .card.joker-card { background: linear-gradient(135deg, #1a1a2e, #16213e); color: #f0c860; border-color: var(--gold); }
+  .card.selected { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,168,71,0.5), var(--shadow-card); transform: translateY(-8px); }
+  .card.dragging { opacity: 0.5; transform: scale(0.95); }
+  .card.drop-target { border-color: #2ecc71; box-shadow: 0 0 0 3px rgba(46,204,113,0.5); }
+  .card.wild-joker-card { border-color: #9b59b6; box-shadow: 0 0 0 2px rgba(155,89,182,0.5); }
+
+  .card-rank { font-size: 1.1rem; font-weight: 900; line-height: 1; }
+  .card-suit { font-size: 1rem; line-height: 1; margin-top: 1px; }
+  .card-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 2rem; opacity: 0.15; }
+  .card-corner-br { position: absolute; bottom: 5px; right: 6px; transform: rotate(180deg); }
+  .card-corner-br .card-rank { font-size: 0.9rem; }
+  .card-corner-br .card-suit { font-size: 0.8rem; }
+
+  .card-back {
+    width: var(--card-w); height: var(--card-h);
+    background: linear-gradient(135deg, #1a3a5c 0%, #0d1f33 100%);
+    border-radius: 10px; box-shadow: var(--shadow-card);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: 2px solid rgba(255,255,255,0.1);
+    font-size: 1.8rem; flex-shrink: 0;
+    transition: transform 0.15s;
+  }
+  .card-back:hover { transform: translateY(-4px); }
+
+  .wild-joker-display {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .wj-label { font-size: 0.68rem; color: #9b59b6; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Opponent areas */
+  .opponents-ring {
+    display: flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+  }
+  .opponent-area {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px 14px; background: rgba(0,0,0,0.25);
+    border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);
+    min-width: 100px;
+  }
+  .opp-name { font-size: 0.78rem; color: rgba(255,255,255,0.85); font-weight: 600; }
+  .opp-cards { display: flex; gap: -10px; }
+  .opp-mini-card {
+    width: 28px; height: 42px;
+    background: linear-gradient(135deg, #1a3a5c, #0d1f33);
+    border-radius: 4px; border: 1px solid rgba(255,255,255,0.15);
+    margin-left: -8px; box-shadow: 1px 1px 4px rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem;
+  }
+  .opp-status { font-size: 0.68rem; color: #888; }
+  .opp-status.opp-turn { color: var(--gold); font-weight: 700; }
+  .opp-status.opp-offline { color: #e74c3c; }
+
+  /* ── My Hand ── */
+  .my-hand-area {
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.85) 100%);
+    border-top: 1px solid rgba(212,168,71,0.2);
+    padding: 12px 12px 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .hand-controls {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .hand-controls-left { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hand-controls-right { margin-left: auto; display: flex; gap: 6px; }
+  .action-btn {
+    padding: 8px 14px; border-radius: 8px;
+    border: 1.5px solid #333; background: #111;
+    color: #ccc; cursor: pointer; font-size: 0.8rem; font-weight: 600;
+    font-family: var(--ui-font); transition: all 0.2s; white-space: nowrap;
+  }
+  .action-btn:hover { border-color: #555; color: #fff; }
+  .action-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(212,168,71,0.1); }
+  .action-btn.draw-btn { border-color: #2ecc71aa; color: #2ecc71; }
+  .action-btn.draw-btn:hover { background: rgba(46,204,113,0.1); border-color: #2ecc71; }
+  .action-btn.discard-btn { border-color: #e74c3caa; color: #e74c3c; }
+  .action-btn.discard-btn:hover { background: rgba(231,76,60,0.1); border-color: #e74c3c; }
+  .action-btn.declare-btn {
+    border-color: var(--gold); color: #000;
+    background: linear-gradient(135deg, var(--gold), #b8922e);
+    font-weight: 700;
+  }
+
+  .hand-cards {
+    display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hand-cards::-webkit-scrollbar { height: 4px; }
+  .hand-cards::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 2px; }
+  .hand-cards::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+  .hand-cards .card { scroll-snap-align: start; flex-shrink: 0; }
+
+  /* ── Groups Panel ── */
+  .groups-panel {
+    position: fixed; right: 0; top: 0; bottom: 0; width: 340px;
+    background: linear-gradient(180deg, #0a0a0a, #111);
+    border-left: 1px solid rgba(212,168,71,0.2);
+    transform: translateX(100%); transition: transform 0.3s ease;
+    z-index: 100; display: flex; flex-direction: column;
+    box-shadow: -4px 0 24px rgba(0,0,0,0.5);
+  }
+  .groups-panel.open { transform: translateX(0); }
+  .groups-header {
+    padding: 20px; border-bottom: 1px solid #222;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .groups-title { font-family: var(--display-font); color: var(--gold); font-size: 1.2rem; }
+  .close-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #333;
+    background: transparent; color: #888; cursor: pointer; font-size: 1.2rem;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .close-btn:hover { border-color: #e74c3c; color: #e74c3c; }
+  .groups-list { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .group-item {
+    background: #1a1a1a; border-radius: 12px; padding: 12px;
+    border: 1.5px solid #2a2a2a;
+  }
+  .group-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+  }
+  .group-num { font-size: 0.75rem; color: #888; font-weight: 700; }
+  .group-badge {
+    font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; font-weight: 700;
+  }
+  .badge-valid { background: rgba(46,204,113,0.2); color: #2ecc71; }
+  .badge-invalid { background: rgba(231,76,60,0.2); color: #e74c3c; }
+  .badge-pure { background: rgba(155,89,182,0.2); color: #9b59b6; }
+  .badge-pending { background: rgba(255,255,255,0.05); color: #888; }
+  .group-cards { display: flex; flex-wrap: wrap; gap: 4px; }
+  .group-mini-card {
+    width: 42px; height: 62px; border-radius: 6px;
+    background: #fff; display: flex; flex-direction: column;
+    align-items: flex-start; padding: 3px 4px;
+    font-family: var(--display-font); font-size: 0.75rem; cursor: grab;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4); flex-shrink: 0;
+  }
+  .group-mini-card.red { color: var(--card-red); }
+  .group-mini-card.black { color: var(--card-black); }
+  .group-mini-card.joker { background: #1a1a2e; color: var(--gold); border: 1px solid var(--gold); }
+  .group-drop-zone {
+    min-height: 70px; border: 2px dashed #333; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #555; font-size: 0.78rem; transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .group-drop-zone.drag-over { border-color: var(--gold); color: var(--gold); background: rgba(212,168,71,0.05); }
+  .groups-actions { padding: 16px; border-top: 1px solid #222; display: flex; flex-direction: column; gap: 10px; }
+  .validation-msg {
+    padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    text-align: center;
+  }
+  .validation-msg.valid { background: rgba(46,204,113,0.15); color: #2ecc71; border: 1px solid #2ecc71; }
+  .validation-msg.invalid { background: rgba(231,76,60,0.1); color: #e74c3c; border: 1px solid #e74c3c; }
+
+  /* ── Last Discard Toast ── */
+  .discard-toast {
+    position: fixed; bottom: calc(var(--hand-h, 200px) + 20px); left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(0,0,0,0.85); border: 1px solid rgba(212,168,71,0.3);
+    border-radius: 12px; padding: 10px 18px;
+    color: #ccc; font-size: 0.8rem;
+    opacity: 0; pointer-events: none; transition: all 0.4s; z-index: 200;
+    white-space: nowrap;
+  }
+  .discard-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Chat ── */
+  .chat-panel {
+    position: fixed; left: 0; bottom: 0; width: 280px; max-height: 320px;
+    background: rgba(0,0,0,0.9); border: 1px solid rgba(212,168,71,0.15);
+    border-radius: 0 16px 0 0; display: flex; flex-direction: column;
+    transform: translateY(calc(100% - 36px)); transition: transform 0.3s;
+    z-index: 50;
+  }
+  .chat-panel.open { transform: translateY(0); }
+  .chat-toggle {
+    padding: 8px 16px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    color: var(--gold); font-size: 0.82rem; font-weight: 600;
+    border-bottom: 1px solid #222;
+  }
+  .chat-unread {
+    background: #e74c3c; color: #fff; border-radius: 50%; width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700;
+    display: none;
+  }
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .chat-msg { font-size: 0.78rem; line-height: 1.4; }
+  .chat-msg .msg-name { color: var(--gold); font-weight: 600; }
+  .chat-msg .msg-text { color: #ccc; }
+  .chat-msg.mine .msg-name { color: #2ecc71; }
+  .chat-input-row { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #222; }
+  .chat-input {
+    flex: 1; background: #1a1a1a; border: 1px solid #333; border-radius: 8px;
+    padding: 6px 10px; color: #fff; font-size: 0.8rem; font-family: var(--ui-font);
+    outline: none;
+  }
+  .chat-send {
+    background: var(--gold); color: #000; border: none; border-radius: 8px;
+    width: 32px; cursor: pointer; font-size: 0.9rem;
+  }
+
+  /* ── Overlay Modals ── */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500; padding: 20px; backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .overlay.show { opacity: 1; pointer-events: all; }
+  .modal {
+    background: linear-gradient(145deg, #1a1a1a, #111);
+    border: 2px solid var(--gold); border-radius: 20px;
+    padding: 32px; max-width: 460px; width: 100%;
+    text-align: center; box-shadow: var(--shadow-heavy);
+    transform: scale(0.9); transition: transform 0.3s;
+  }
+  .overlay.show .modal { transform: scale(1); }
+  .modal-title { font-family: var(--display-font); font-size: 2rem; color: var(--gold-light); margin-bottom: 12px; }
+  .modal-sub { color: #aaa; font-size: 0.9rem; margin-bottom: 24px; line-height: 1.6; }
+  .score-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+  .score-table th, .score-table td { padding: 10px; font-size: 0.88rem; border-bottom: 1px solid #2a2a2a; }
+  .score-table th { color: var(--gold); font-weight: 700; }
+  .score-table td { color: #ccc; }
+  .score-table tr.winner-row td { color: #2ecc71; font-weight: 700; }
+  .modal-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .modal-btn {
+    padding: 12px 24px; border-radius: 12px; font-size: 0.9rem; font-weight: 700;
+    cursor: pointer; font-family: var(--ui-font); transition: all 0.2s;
+  }
+  .modal-btn.primary { background: var(--gold); color: #000; border: none; }
+  .modal-btn.secondary { background: transparent; color: #aaa; border: 1.5px solid #333; }
+  .modal-btn:hover { transform: translateY(-2px); }
+
+  /* ── Notification ── */
+  .notif-stack {
+    position: fixed; top: 70px; right: 16px; z-index: 300;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .notif {
+    background: rgba(10,10,10,0.95); border: 1px solid #333;
+    border-radius: 10px; padding: 10px 16px;
+    color: #ccc; font-size: 0.82rem; max-width: 260px;
+    animation: slideIn 0.3s ease;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  }
+  .notif.gold { border-color: var(--gold); color: var(--gold); }
+  .notif.green { border-color: #2ecc71; color: #2ecc71; }
+  .notif.red { border-color: #e74c3c; color: #e74c3c; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } }
+
+  /* ── Waiting Room ── */
+  .waiting-room {
+    position: fixed; inset: 0; background: radial-gradient(ellipse, #1a6b3c, #0a3520);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px; z-index: 200;
+  }
+  .waiting-room.hidden { display: none; }
+  .wr-card {
+    background: rgba(0,0,0,0.6); border: 2px solid var(--gold);
+    border-radius: 20px; padding: 40px; max-width: 440px; width: 100%;
+    text-align: center; box-shadow: var(--shadow-heavy);
+  }
+  .wr-title { font-family: var(--display-font); color: var(--gold-light); font-size: 1.8rem; margin-bottom: 8px; }
+  .wr-code {
+    font-family: var(--display-font); font-size: 3rem; letter-spacing: 8px;
+    color: #fff; margin: 20px 0; text-shadow: 0 0 20px rgba(255,255,255,0.3);
+  }
+  .wr-players { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 20px 0; }
+  .wr-player {
+    padding: 8px 18px; background: rgba(212,168,71,0.1);
+    border: 1px solid var(--gold); border-radius: 20px; color: #fff; font-size: 0.85rem;
+  }
+  .wr-player.host { color: var(--gold); font-weight: 700; }
+  .wr-hint { color: #888; font-size: 0.82rem; }
+  .start-game-btn {
+    padding: 14px 36px; background: linear-gradient(135deg, var(--gold), #b8922e);
+    border: none; border-radius: 14px; color: #000;
+    font-family: var(--ui-font); font-size: 1.05rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .start-game-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(212,168,71,0.4); }
+  .start-game-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Mobile responsive */
+  @media (max-width: 600px) {
+    :root {
+      --card-w: 60px;
+      --card-h: 90px;
+    }
+    .lobby-card { padding: 24px 20px; }
+    .lobby-title { font-size: 2rem; }
+    .groups-panel { width: 100%; }
+    .chat-panel { width: 100%; }
+    .top-bar { padding: 6px 10px; }
+    .table-id-badge { font-size: 0.85rem; }
+    .opp-mini-card { width: 22px; height: 34px; }
+    .hand-cards { gap: 4px; }
+    .top-actions { gap: 4px; }
+    .top-btn { padding: 5px 10px; font-size: 0.72rem; }
+  }
+  @media (max-width: 380px) {
+    :root { --card-w: 52px; --card-h: 78px; }
+    .card-rank { font-size: 0.95rem; }
+    .card-suit { font-size: 0.85rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── LOBBY ── -->
+<div id="lobby">
+  <div class="lobby-card">
+    <div class="lobby-title">Rummy 13 🃏</div>
+    <div class="lobby-sub">Classic Indian Rummy — Real Multiplayer</div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('create')">Create Table</button>
+      <button class="tab-btn" onclick="switchTab('join')">Join Table</button>
+    </div>
+    <div class="tab-panel active" id="tab-create">
+      <div class="field">
+        <div class="field-label">Your Name</div>
+        <input type="text" id="create-name" placeholder="Enter your name" maxlength="20">
+      </div>
+      <div class="field">
+        <div class="field-label">Table Code (optional — auto-generated)</div>
+        <input type="text" id="create-code" placeholder="e.g. ABCD12" maxlength="8" style="text-transform:uppercase">
+      </div>
+      <div class="field">
+        <div class="field-label">Max Players</div>
+        <select id="create-maxp">
+          <option value="2">2 Players</option>
+          <option value="3">3 Players</option>
+          <option value="4" selected>4 Players</option>
+          <option value="5">5 Players</option>
+          <option value="6">6 Players</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-label">Server URL</div>
+        <div class="ws-row">
+          <input type="text" id="server-url" value="ws://localhost:8080" placeholder="ws://...">
+          <button class="btn-sm" onclick="testConnection()">Test</button>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="createTable()">Create Table →</button>
+    </div>
+    <div class="tab-panel" id="tab-join">
+      <div class="field">
+        <div class="field-label">Your Name</div>
+        <input type="text" id="join-name" placeholder="Enter your name" maxlength="20">
+      </div>
+      <div class="field">
+        <div class="field-label">Table Code</div>
+        <input type="text" id="join-code" placeholder="Enter 6-character code" maxlength="8" style="text-transform:uppercase">
+      </div>
+      <div class="field">
+        <div class="field-label">Server URL</div>
+        <input type="text" id="join-server-url" value="ws://localhost:8080" placeholder="ws://...">
+      </div>
+      <button class="btn-primary" onclick="joinTable()">Join Table →</button>
+    </div>
+    <div id="conn-status"><span class="status-dot disconnected" id="conn-dot"></span>Not connected</div>
+  </div>
+</div>
+
+<!-- ── WAITING ROOM ── -->
+<div class="waiting-room hidden" id="waiting-room">
+  <div class="wr-card">
+    <div class="wr-title">Waiting for Players</div>
+    <div>Share this code with friends:</div>
+    <div class="wr-code" id="wr-code">------</div>
+    <div class="wr-players" id="wr-players"></div>
+    <div class="wr-hint" id="wr-hint">Waiting for more players to join...</div>
+    <br>
+    <button class="start-game-btn" id="start-btn" onclick="startGame()" style="display:none" disabled>Start Game</button>
+  </div>
+</div>
+
+<!-- ── GAME TABLE ── -->
+<div id="game">
+  <!-- Top bar -->
+  <div class="top-bar">
+    <div class="table-id-badge" id="tb-id">🃏 ---</div>
+    <div class="player-chips" id="player-chips"></div>
+    <div class="top-actions">
+      <button class="top-btn" onclick="toggleGroups()">📋 Groups</button>
+      <button class="top-btn" onclick="toggleChat()">💬 Chat</button>
+      <button class="top-btn danger" onclick="leaveGame()">✕</button>
+    </div>
+  </div>
+
+  <!-- Main felt -->
+  <div class="table-area">
+    <div class="felt-table">
+      <!-- Turn timer -->
+      <div class="turn-info">
+        <div class="turn-name" id="turn-name">—</div>
+        <div class="timer-bar-wrap">
+          <div class="timer-bar" id="timer-bar"></div>
+        </div>
+        <div class="timer-text" id="timer-text"></div>
+      </div>
+
+      <!-- Opponents -->
+      <div class="opponents-ring" id="opponents-ring"></div>
+
+      <!-- Deck and discard -->
+      <div class="deck-area" id="deck-area">
+        <div class="pile-stack">
+          <div class="pile-label">Draw Pile</div>
+          <div class="card-back" id="deck-pile" onclick="drawFromDeck()">🂠</div>
+        </div>
+        <div class="wild-joker-display" id="wild-joker-area" style="display:none">
+          <div class="wj-label">Wild Joker</div>
+          <div id="wild-joker-card"></div>
+        </div>
+        <div class="pile-stack">
+          <div class="pile-label">Discard Pile</div>
+          <div id="discard-pile-el" onclick="drawFromDiscard()" style="min-width:var(--card-w); min-height:var(--card-h)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hand -->
+  <div class="my-hand-area">
+    <div class="hand-controls">
+      <div class="hand-controls-left">
+        <button class="action-btn draw-btn" id="btn-draw-deck" onclick="drawFromDeck()">⬇ Draw</button>
+        <button class="action-btn draw-btn" id="btn-draw-discard" onclick="drawFromDiscard()">⬆ Pick</button>
+        <button class="action-btn discard-btn" id="btn-discard" onclick="discardSelected()">🗑 Discard</button>
+        <button class="action-btn" onclick="sortHand()">⇅ Sort</button>
+        <button class="action-btn" onclick="addToGroup()">＋ Group</button>
+      </div>
+      <div class="hand-controls-right">
+        <button class="action-btn declare-btn" id="btn-declare" onclick="declareGame()">✔ Declare</button>
+      </div>
+    </div>
+    <div class="hand-cards" id="hand-cards"></div>
+  </div>
+</div>
+
+<!-- ── GROUPS PANEL ── -->
+<div class="groups-panel" id="groups-panel">
+  <div class="groups-header">
+    <div class="groups-title">Card Groups</div>
+    <button class="close-btn" onclick="toggleGroups()">✕</button>
+  </div>
+  <div class="groups-list" id="groups-list">
+    <div style="color:#555; font-size:0.85rem; text-align:center; padding:20px">
+      No groups yet. Select cards and click "+ Group" to create one.
+    </div>
+  </div>
+  <div class="groups-actions">
+    <div class="validation-msg" id="valid-msg" style="display:none"></div>
+    <button class="action-btn" onclick="validateGroups()" style="width:100%">✔ Validate Groups</button>
+    <button class="action-btn declare-btn" onclick="declareGame()" style="width:100%; margin-top:4px">🎉 Declare Win</button>
+  </div>
+</div>
+
+<!-- ── CHAT ── -->
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-toggle" onclick="toggleChat()">
+    💬 Chat <span class="chat-unread" id="chat-unread">0</span>
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chat-input" placeholder="Say something..." maxlength="200"
+           onkeydown="if(event.key==='Enter') sendChat()">
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- ── DISCARD TOAST ── -->
+<div class="discard-toast" id="discard-toast"></div>
+
+<!-- ── NOTIFS ── -->
+<div class="notif-stack" id="notif-stack"></div>
+
+<!-- ── GAME OVER MODAL ── -->
+<div class="overlay" id="gameover-overlay">
+  <div class="modal">
+    <div class="modal-title" id="go-title">🎉 Game Over!</div>
+    <div class="modal-sub" id="go-sub"></div>
+    <table class="score-table" id="go-scores"></table>
+    <div class="modal-btns">
+      <button class="modal-btn primary" id="go-restart" onclick="requestRestart()" style="display:none">Play Again</button>
+      <button class="modal-btn secondary" onclick="closeGameover()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────────────────────────
+let ws = null;
+let myId = null;
+let myTableId = null;
+let myHand = [];       // [{id, suit, rank, isJoker}]
+let myGroups = [];     // [[card,...],...]
+let tableState = null;
+let selectedCards = new Set(); // card ids selected in hand
+let isMyTurn = false;
+let hasDrawn = false;
+let timerInterval = null;
+let dragSrc = null; // {area:'hand'|'group', groupIndex, cardId}
+let chatOpen = false;
+let groupsOpen = false;
+let chatUnread = 0;
+
+const RED_SUITS = ['♥', '♦'];
+function isRed(card) { return RED_SUITS.includes(card.suit); }
+function cardColor(card) { return card.isJoker ? 'joker-card' : (isRed(card) ? 'red' : 'black'); }
+
+// ──────────────────────────────────────────────────────────────
+// WS CONNECT
+// ──────────────────────────────────────────────────────────────
+function connect(url, onOpen) {
+  if (ws) { try { ws.close(); } catch(e){} }
+  ws = new WebSocket(url);
+  ws.onopen = () => {
+    updateConnStatus(true);
+    if (onOpen) onOpen();
+  };
+  ws.onclose = () => {
+    updateConnStatus(false);
+    notify('Connection lost. Reconnecting...', 'red');
+    setTimeout(() => reconnect(url), 3000);
+  };
+  ws.onerror = () => {};
+  ws.onmessage = (e) => {
+    try { handleMsg(JSON.parse(e.data)); } catch(err) { console.error(err); }
+  };
+}
+
+function reconnect(url) {
+  ws = new WebSocket(url);
+  ws.onopen = () => {
+    updateConnStatus(true);
+    // Rejoin
+    ws.send(JSON.stringify({ type: 'join_table', tableId: myTableId, playerId: myId, playerName: myName() }));
+    ws.onclose = ws.onerror = ws.onmessage = null;
+    setupWsHandlers();
+  };
+  ws.onerror = () => setTimeout(() => reconnect(url), 3000);
+}
+function setupWsHandlers() {
+  ws.onclose = () => { updateConnStatus(false); setTimeout(() => reconnect(lastUrl()), 3000); };
+  ws.onmessage = (e) => { try { handleMsg(JSON.parse(e.data)); } catch(err){} };
+}
+function lastUrl() { return document.getElementById('server-url').value || document.getElementById('join-server-url').value; }
+function myName() {
+  return document.getElementById('create-name').value || document.getElementById('join-name').value || 'Player';
+}
+
+function updateConnStatus(ok) {
+  const dot = document.getElementById('conn-dot');
+  const txt = document.getElementById('conn-status');
+  if (!dot) return;
+  dot.className = 'status-dot ' + (ok ? 'connected' : 'disconnected');
+  txt.innerHTML = `<span class="status-dot ${ok?'connected':'disconnected'}"></span>${ok ? 'Connected' : 'Disconnected'}`;
+}
+
+function testConnection() {
+  const url = document.getElementById('server-url').value;
+  const tmp = new WebSocket(url);
+  tmp.onopen = () => { notify('✓ Server reachable', 'green'); tmp.close(); };
+  tmp.onerror = () => notify('✗ Could not reach server', 'red');
+}
+
+// ──────────────────────────────────────────────────────────────
+// LOBBY ACTIONS
+// ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&tab==='create')||(i===1&&tab==='join')));
+  document.getElementById('tab-create').classList.toggle('active', tab==='create');
+  document.getElementById('tab-join').classList.toggle('active', tab==='join');
+}
+
+function createTable() {
+  const name = document.getElementById('create-name').value.trim();
+  if (!name) { alert('Enter your name'); return; }
+  const url = document.getElementById('server-url').value.trim();
+  const code = document.getElementById('create-code').value.trim().toUpperCase();
+  const maxp = parseInt(document.getElementById('create-maxp').value);
+  myId = localStorage.getItem('rummy_pid') || genId();
+  localStorage.setItem('rummy_pid', myId);
+  connect(url, () => {
+    send({ type: 'create_table', playerId: myId, playerName: name, tableId: code || undefined, maxPlayers: maxp });
+  });
+}
+
+function joinTable() {
+  const name = document.getElementById('join-name').value.trim();
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  if (!name) { alert('Enter your name'); return; }
+  if (!code) { alert('Enter table code'); return; }
+  const url = document.getElementById('join-server-url').value.trim();
+  myId = localStorage.getItem('rummy_pid') || genId();
+  localStorage.setItem('rummy_pid', myId);
+  connect(url, () => {
+    send({ type: 'join_table', tableId: code, playerId: myId, playerName: name });
+  });
+}
+
+function startGame() {
+  send({ type: 'start_game' });
+}
+
+function genId() { return Math.random().toString(36).slice(2,10); }
+function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+
+// ──────────────────────────────────────────────────────────────
+// MESSAGE HANDLER
+// ──────────────────────────────────────────────────────────────
+function handleMsg(msg) {
+  switch(msg.type) {
+    case 'table_created':
+    case 'joined_table':
+      myTableId = msg.tableId;
+      tableState = msg.table;
+      showWaitingRoom(msg.table);
+      break;
+    case 'player_joined':
+    case 'player_rejoined':
+      tableState = msg.table;
+      updateWaitingRoom(msg.table);
+      notify(`${msg.playerName} ${msg.type==='player_rejoined'?'rejoined':'joined'}`, 'green');
+      break;
+    case 'game_started':
+      tableState = msg.table;
+      break;
+    case 'full_state':
+      tableState = msg.table;
+      myHand = msg.myHand || [];
+      myGroups = msg.myGroups || [];
+      myId = msg.myId;
+      showGame();
+      renderAll();
+      break;
+    case 'turn_changed':
+    case 'table_updated':
+      if (msg.table) tableState = msg.table;
+      if (msg.currentTurnIndex !== undefined) tableState.currentTurnIndex = msg.currentTurnIndex;
+      if (msg.turnStartedAt) tableState.turnStartedAt = msg.turnStartedAt;
+      isMyTurn = tableState.players[tableState.currentTurnIndex]?.id === myId;
+      hasDrawn = false;
+      renderPlayers();
+      renderTurnInfo(msg);
+      startClientTimer();
+      if (isMyTurn) notify("It's your turn! 🃏", 'gold');
+      break;
+    case 'card_drawn':
+      myHand = msg.hand;
+      hasDrawn = true;
+      renderHand();
+      renderPlayers();
+      break;
+    case 'hand_updated':
+      myHand = msg.hand;
+      renderHand();
+      break;
+    case 'card_discarded':
+      tableState.discardPile = msg.discardPile;
+      tableState.lastDiscard = { card: msg.card, playerId: msg.playerId, playerName: msg.playerName };
+      if (msg.table) tableState = msg.table;
+      renderDiscardPile();
+      renderPlayers();
+      showDiscardToast(msg.playerName, msg.card);
+      break;
+    case 'discard_pile_updated':
+      tableState.discardPile = msg.discardPile;
+      if (msg.table) tableState = msg.table;
+      renderDiscardPile();
+      break;
+    case 'groups_updated':
+      myGroups = msg.groups;
+      renderGroups();
+      break;
+    case 'validate_result':
+    case 'validation_result':
+      showValidation(msg);
+      break;
+    case 'invalid_declare':
+      notify(`Invalid declaration! -${msg.penalty} points penalty. Reason: ${msg.reason}`, 'red');
+      break;
+    case 'player_penalty':
+      notify(`${msg.playerName}: ${msg.reason} (-${msg.penalty} pts)`, 'red');
+      break;
+    case 'game_over':
+      tableState = msg.table;
+      showGameOver(msg);
+      break;
+    case 'game_resumed':
+      notify(`Game resumed! ${msg.playerName} rejoined.`, 'green');
+      break;
+    case 'game_restarted':
+      tableState = msg.table;
+      myHand = []; myGroups = [];
+      showWaitingRoom(msg.table);
+      break;
+    case 'turn_auto_passed':
+      notify(`${msg.playerName || 'A player'}'s turn was auto-passed (time out)`, '');
+      break;
+    case 'player_disconnected':
+      if (msg.table) tableState = msg.table;
+      renderPlayers();
+      notify(`${msg.playerName} disconnected`, 'red');
+      break;
+    case 'deck_reshuffled':
+      notify('Deck reshuffled from discard pile', '');
+      break;
+    case 'chat':
+      addChatMsg(msg);
+      break;
+    case 'error':
+      notify('⚠ ' + msg.message, 'red');
+      break;
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// WAITING ROOM
+// ──────────────────────────────────────────────────────────────
+function showWaitingRoom(table) {
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('waiting-room').classList.remove('hidden');
+  updateWaitingRoom(table);
+}
+
+function updateWaitingRoom(table) {
+  document.getElementById('wr-code').textContent = table.id;
+  const isHost = table.players.find(p => p.id === myId)?.id === table.hostId ||
+                 table.hostId === myId;
+
+  const ps = document.getElementById('wr-players');
+  ps.innerHTML = table.players.map(p =>
+    `<div class="wr-player ${p.id===table.hostId?'host':''}">${p.id===table.hostId?'👑 ':''}${p.name}</div>`
+  ).join('');
+
+  const startBtn = document.getElementById('start-btn');
+  const hint = document.getElementById('wr-hint');
+  if (isHost) {
+    startBtn.style.display = 'inline-block';
+    const canStart = table.players.length >= 2;
+    startBtn.disabled = !canStart;
+    hint.textContent = canStart ? `Ready to start! (${table.players.length}/${table.maxPlayers} players)` :
+      `Waiting for at least 1 more player... (${table.players.length}/${table.maxPlayers})`;
+  } else {
+    startBtn.style.display = 'none';
+    hint.textContent = `Waiting for host to start... (${table.players.length}/${table.maxPlayers})`;
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// GAME UI
+// ──────────────────────────────────────────────────────────────
+function showGame() {
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('waiting-room').classList.add('hidden');
+  document.getElementById('game').style.display = 'flex';
+}
+
+function renderAll() {
+  renderPlayers();
+  renderHand();
+  renderGroups();
+  renderDiscardPile();
+  renderWildJoker();
+  renderTurnInfo({});
+  if (tableState) {
+    isMyTurn = tableState.players[tableState.currentTurnIndex]?.id === myId;
+    if (tableState.turnStartedAt) startClientTimer();
+  }
+  document.getElementById('tb-id').textContent = `🃏 ${myTableId}`;
+}
+
+function renderPlayers() {
+  if (!tableState) return;
+  const me = tableState.players.find(p => p.id === myId);
+
+  // Top chips
+  const chipsEl = document.getElementById('player-chips');
+  chipsEl.innerHTML = tableState.players.map((p, i) => {
+    const active = i === tableState.currentTurnIndex;
+    const online = p.connected;
+    return `<div class="player-chip ${active?'active-turn':''} ${!online?'disconnected-chip':''}">
+      <span class="chip-dot ${online?'online':''}"></span>
+      ${p.name} <span class="chip-cards">(${p.cardCount})</span>
+    </div>`;
+  }).join('');
+
+  // Opponents ring
+  const ring = document.getElementById('opponents-ring');
+  ring.innerHTML = tableState.players.filter(p => p.id !== myId).map((p, idx) => {
+    const i = tableState.players.indexOf(tableState.players.find(x => x.id === p.id));
+    const active = i === tableState.currentTurnIndex;
+    const statusClass = !p.connected ? 'opp-offline' : active ? 'opp-turn' : '';
+    const statusText = !p.connected ? '⭘ offline' : active ? '▶ their turn' : `${p.cardCount} cards`;
+    const miniCards = Array(Math.min(p.cardCount, 8)).fill(0).map(() => `<div class="opp-mini-card">🂠</div>`).join('');
+    return `<div class="opponent-area">
+      <div class="opp-name">${p.name}${active?' 🎯':''}</div>
+      <div class="opp-cards">${miniCards}</div>
+      <div class="opp-status ${statusClass}">${statusText}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTurnInfo(msg) {
+  if (!tableState) return;
+  const p = tableState.players[tableState.currentTurnIndex];
+  if (!p) return;
+  const isMine = p.id === myId;
+  document.getElementById('turn-name').textContent = isMine ? '⭐ Your Turn!' : `${p.name}'s Turn`;
+  updateActionBtns();
+}
+
+function updateActionBtns() {
+  const myTurn = isMyTurn;
+  ['btn-draw-deck','btn-draw-discard'].forEach(id => {
+    const el = document.getElementById(id);
+    el.style.opacity = myTurn && !hasDrawn ? '1' : '0.4';
+    el.style.pointerEvents = myTurn && !hasDrawn ? 'auto' : 'none';
+  });
+  const discBtn = document.getElementById('btn-discard');
+  discBtn.style.opacity = myTurn && hasDrawn ? '1' : '0.4';
+  discBtn.style.pointerEvents = myTurn && hasDrawn ? 'auto' : 'none';
+}
+
+function renderHand() {
+  const el = document.getElementById('hand-cards');
+  el.innerHTML = '';
+  myHand.forEach(card => {
+    const div = buildCard(card, true);
+    div.dataset.cardId = card.id;
+    div.draggable = true;
+    if (selectedCards.has(card.id)) div.classList.add('selected');
+    div.onclick = () => toggleSelect(card.id, div);
+    div.addEventListener('dragstart', e => onDragStart(e, {area:'hand', cardId: card.id}));
+    div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('drop-target'); });
+    div.addEventListener('dragleave', () => div.classList.remove('drop-target'));
+    div.addEventListener('drop', e => { e.preventDefault(); div.classList.remove('drop-target'); onDropToHand(card.id); });
+    // Touch drag
+    addTouchDrag(div, {area:'hand', cardId: card.id});
+    el.appendChild(div);
+  });
+}
+
+function buildCard(card, full=true) {
+  const div = document.createElement('div');
+  const isJoker = card.isJoker;
+  const isWild = tableState?.wildJoker && !isJoker && card.rank === tableState.wildJoker.rank;
+  div.className = `card ${cardColor(card)} ${isWild ? 'wild-joker-card' : ''}`;
+  if (isJoker) {
+    div.innerHTML = `<div class="card-rank">JK</div><div class="card-suit">🃏</div>
+      <div class="card-center">🃏</div>`;
+  } else {
+    div.innerHTML = `
+      <div class="card-rank">${card.rank}</div>
+      <div class="card-suit">${card.suit}</div>
+      <div class="card-center">${card.suit}</div>
+      ${full ? `<div class="card-corner-br"><div class="card-rank">${card.rank}</div><div class="card-suit">${card.suit}</div></div>` : ''}
+    `;
+  }
+  if (isWild) {
+    const dot = document.createElement('div');
+    dot.style.cssText = 'position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:0.55rem;color:#9b59b6;font-weight:800;white-space:nowrap;';
+    dot.textContent = 'WILD';
+    div.appendChild(dot);
+  }
+  return div;
+}
+
+function renderDiscardPile() {
+  const el = document.getElementById('discard-pile-el');
+  el.innerHTML = '';
+  if (!tableState?.discardPile?.length) {
+    el.innerHTML = `<div style="width:var(--card-w);height:var(--card-h);border:2px dashed rgba(255,255,255,0.2);border-radius:10px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.3);font-size:0.75rem;">Empty</div>`;
+    return;
+  }
+  const top = tableState.discardPile[tableState.discardPile.length - 1];
+  const card = buildCard(top);
+  card.title = 'Click to pick from discard';
+  card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drop-target'); });
+  card.addEventListener('dragleave', () => card.classList.remove('drop-target'));
+  card.addEventListener('drop', e => { e.preventDefault(); card.classList.remove('drop-target'); });
+  el.appendChild(card);
+}
+
+function renderWildJoker() {
+  if (!tableState?.wildJoker) return;
+  document.getElementById('wild-joker-area').style.display = 'flex';
+  const el = document.getElementById('wild-joker-card');
+  el.innerHTML = '';
+  const card = buildCard(tableState.wildJoker);
+  card.style.cursor = 'default';
+  el.appendChild(card);
+}
+
+function renderGroups() {
+  const el = document.getElementById('groups-list');
+  if (!myGroups.length) {
+    el.innerHTML = `<div style="color:#555;font-size:0.85rem;text-align:center;padding:20px">No groups yet. Select cards in hand and click "+ Group".</div>`;
+    return;
+  }
+  el.innerHTML = '';
+  myGroups.forEach((group, gi) => {
+    const div = document.createElement('div');
+    div.className = 'group-item';
+    div.dataset.groupIdx = gi;
+
+    const header = document.createElement('div');
+    header.className = 'group-header';
+    header.innerHTML = `<span class="group-num">GROUP ${gi + 1}</span>
+      <span class="group-badge badge-pending" id="gbadge-${gi}">Unverified</span>
+      <button onclick="removeGroup(${gi})" style="margin-left:auto;background:none;border:none;color:#555;cursor:pointer;font-size:0.9rem" title="Remove group">✕</button>`;
+
+    const cards = document.createElement('div');
+    cards.className = 'group-cards';
+    group.forEach((card, ci) => {
+      const mc = document.createElement('div');
+      mc.className = `group-mini-card ${cardColor(card)}`;
+      mc.innerHTML = `<span style="font-size:0.75rem;font-weight:900">${card.rank}</span><span style="font-size:0.68rem">${card.suit}</span>`;
+      mc.draggable = true;
+      mc.dataset.groupIdx = gi;
+      mc.dataset.cardIdx = ci;
+      mc.addEventListener('dragstart', e => onDragStart(e, {area:'group', groupIndex:gi, cardId:card.id}));
+      mc.onclick = () => moveCardToHand(gi, card.id);
+      mc.title = 'Click to move back to hand';
+      cards.appendChild(mc);
+    });
+
+    // Drop zone
+    const dz = document.createElement('div');
+    dz.className = 'group-drop-zone';
+    dz.textContent = 'Drop cards here';
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); onDropToGroup(gi); });
+
+    div.appendChild(header);
+    div.appendChild(cards);
+    div.appendChild(dz);
+    el.appendChild(div);
+  });
+
+  // Add group button
+  const addBtn = document.createElement('button');
+  addBtn.className = 'action-btn';
+  addBtn.style.width = '100%';
+  addBtn.textContent = '+ New Empty Group';
+  addBtn.onclick = () => { myGroups.push([]); saveGroups(); renderGroups(); };
+  el.appendChild(addBtn);
+}
+
+// ──────────────────────────────────────────────────────────────
+// CARD INTERACTION
+// ──────────────────────────────────────────────────────────────
+function toggleSelect(cardId, el) {
+  if (selectedCards.has(cardId)) {
+    selectedCards.delete(cardId);
+    el.classList.remove('selected');
+  } else {
+    selectedCards.add(cardId);
+    el.classList.add('selected');
+  }
+}
+
+function drawFromDeck() {
+  if (!isMyTurn) { notify('Not your turn', 'red'); return; }
+  if (hasDrawn) { notify('Already drew a card', 'red'); return; }
+  send({ type: 'draw_card', source: 'deck' });
+}
+
+function drawFromDiscard() {
+  if (!isMyTurn) { notify('Not your turn', 'red'); return; }
+  if (hasDrawn) { notify('Already drew a card', 'red'); return; }
+  send({ type: 'draw_card', source: 'discard' });
+}
+
+function discardSelected() {
+  if (!isMyTurn) { notify('Not your turn', 'red'); return; }
+  if (!hasDrawn) { notify('Draw a card first', 'red'); return; }
+  if (selectedCards.size !== 1) { notify('Select exactly 1 card to discard', 'red'); return; }
+  const cardId = [...selectedCards][0];
+  selectedCards.clear();
+  send({ type: 'discard_card', cardId });
+}
+
+function addToGroup() {
+  if (selectedCards.size === 0) { notify('Select cards first', 'red'); return; }
+  const selected = myHand.filter(c => selectedCards.has(c.id));
+  myGroups.push(selected);
+  myHand = myHand.filter(c => !selectedCards.has(c.id));
+  selectedCards.clear();
+  saveGroups();
+  renderHand();
+  renderGroups();
+  if (!groupsOpen) toggleGroups();
+}
+
+function moveCardToHand(groupIdx, cardId) {
+  const group = myGroups[groupIdx];
+  const ci = group.findIndex(c => c.id === cardId);
+  if (ci === -1) return;
+  const [card] = group.splice(ci, 1);
+  myHand.push(card);
+  if (group.length === 0) myGroups.splice(groupIdx, 1);
+  saveGroups();
+  renderHand();
+  renderGroups();
+}
+
+function removeGroup(gi) {
+  const group = myGroups.splice(gi, 1)[0];
+  myHand = myHand.concat(group);
+  saveGroups();
+  renderHand();
+  renderGroups();
+}
+
+function saveGroups() {
+  send({ type: 'update_groups', groups: myGroups });
+}
+
+function sortHand() {
+  const RANK_ORDER = {'A':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'JK':14};
+  const SUIT_ORDER = {'♠':1,'♥':2,'♦':3,'♣':4,'🃏':5};
+  myHand.sort((a, b) => {
+    const sd = SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit];
+    if (sd !== 0) return sd;
+    return RANK_ORDER[a.rank] - RANK_ORDER[b.rank];
+  });
+  renderHand();
+}
+
+function declareGame() {
+  if (!isMyTurn) { notify('Not your turn to declare', 'red'); return; }
+  if (myHand.length > 0) { notify(`Move all cards to groups first (${myHand.length} cards remaining in hand)`, 'red'); return; }
+  const totalCards = myGroups.reduce((s, g) => s + g.length, 0);
+  if (totalCards !== 13) { notify(`Need exactly 13 cards in groups (have ${totalCards})`, 'red'); return; }
+  send({ type: 'declare', groups: myGroups });
+}
+
+function validateGroups() {
+  send({ type: 'validate_groups', groups: myGroups });
+}
+
+function showValidation(msg) {
+  const el = document.getElementById('valid-msg');
+  el.style.display = 'block';
+  if (msg.valid) {
+    el.className = 'validation-msg valid';
+    el.textContent = '✓ Valid! Ready to declare.';
+  } else {
+    el.className = 'validation-msg invalid';
+    el.textContent = '✗ ' + (msg.reason || 'Invalid groups');
+  }
+  // Update badges
+  if (msg.groups) {
+    msg.groups.forEach((g, i) => {
+      const badge = document.getElementById(`gbadge-${i}`);
+      if (!badge) return;
+      if (g.isPure) { badge.className = 'group-badge badge-pure'; badge.textContent = 'Pure Seq'; }
+      else if (g.isSeq) { badge.className = 'group-badge badge-valid'; badge.textContent = 'Sequence'; }
+      else if (g.isSet) { badge.className = 'group-badge badge-valid'; badge.textContent = 'Set'; }
+      else { badge.className = 'group-badge badge-invalid'; badge.textContent = 'Invalid'; }
+    });
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// DRAG & DROP (Mouse)
+// ──────────────────────────────────────────────────────────────
+function onDragStart(e, src) {
+  dragSrc = src;
+  e.dataTransfer.effectAllowed = 'move';
+  e.target.classList.add('dragging');
+  setTimeout(() => e.target.classList.remove('dragging'), 0);
+}
+
+function onDropToGroup(groupIdx) {
+  if (!dragSrc) return;
+  let card;
+  if (dragSrc.area === 'hand') {
+    const i = myHand.findIndex(c => c.id === dragSrc.cardId);
+    if (i === -1) return;
+    [card] = myHand.splice(i, 1);
+    selectedCards.delete(card.id);
+  } else if (dragSrc.area === 'group') {
+    const gi = dragSrc.groupIndex;
+    const i = myGroups[gi].findIndex(c => c.id === dragSrc.cardId);
+    if (i === -1) return;
+    [card] = myGroups[gi].splice(i, 1);
+    if (myGroups[gi].length === 0) myGroups.splice(gi, 1);
+  }
+  if (!card) return;
+  const adjustedIdx = dragSrc.area === 'group' && dragSrc.groupIndex < groupIdx ? groupIdx - 1 : groupIdx;
+  if (!myGroups[adjustedIdx]) myGroups[adjustedIdx] = [];
+  myGroups[adjustedIdx].push(card);
+  saveGroups(); renderHand(); renderGroups();
+  dragSrc = null;
+}
+
+function onDropToHand(targetCardId) {
+  if (!dragSrc) return;
+  if (dragSrc.area === 'group') {
+    moveCardToHand(dragSrc.groupIndex, dragSrc.cardId);
+  } else if (dragSrc.area === 'hand') {
+    // Reorder in hand
+    const fromIdx = myHand.findIndex(c => c.id === dragSrc.cardId);
+    const toIdx = myHand.findIndex(c => c.id === targetCardId);
+    if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+      const [moved] = myHand.splice(fromIdx, 1);
+      myHand.splice(toIdx, 0, moved);
+      renderHand();
+    }
+  }
+  dragSrc = null;
+}
+
+// ──────────────────────────────────────────────────────────────
+// TOUCH DRAG
+// ──────────────────────────────────────────────────────────────
+let touchDragEl = null, touchDragSrc = null, touchClone = null;
+
+function addTouchDrag(el, src) {
+  el.addEventListener('touchstart', e => {
+    touchDragSrc = src;
+    touchDragEl = el;
+    const touch = e.touches[0];
+    touchClone = el.cloneNode(true);
+    touchClone.style.cssText = `position:fixed;opacity:0.8;pointer-events:none;z-index:9999;width:var(--card-w);height:var(--card-h);top:${touch.clientY - 54}px;left:${touch.clientX - 36}px;transition:none;`;
+    document.body.appendChild(touchClone);
+  }, {passive:true});
+
+  el.addEventListener('touchmove', e => {
+    if (!touchClone) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    touchClone.style.top = (touch.clientY - 54) + 'px';
+    touchClone.style.left = (touch.clientX - 36) + 'px';
+    // Highlight drop targets
+    document.querySelectorAll('.group-drop-zone, .hand-cards').forEach(z => z.classList.remove('drag-over','drop-target'));
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    const zone = target?.closest('.group-drop-zone');
+    const handZone = target?.closest('.hand-cards');
+    if (zone) zone.classList.add('drag-over');
+    if (handZone) handZone.classList.add('drop-target');
+  }, {passive:false});
+
+  el.addEventListener('touchend', e => {
+    if (!touchClone) return;
+    const touch = e.changedTouches[0];
+    touchClone.remove(); touchClone = null;
+    document.querySelectorAll('.group-drop-zone,.hand-cards').forEach(z => z.classList.remove('drag-over','drop-target'));
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    const groupZone = target?.closest('.group-item');
+    const handZone = target?.closest('.hand-cards');
+    if (groupZone) {
+      dragSrc = touchDragSrc;
+      onDropToGroup(parseInt(groupZone.dataset.groupIdx));
+    } else if (handZone && touchDragSrc?.area === 'group') {
+      moveCardToHand(touchDragSrc.groupIndex, touchDragSrc.cardId);
+    }
+    touchDragSrc = null; touchDragEl = null; dragSrc = null;
+  }, {passive:true});
+}
+
+// ──────────────────────────────────────────────────────────────
+// TIMER
+// ──────────────────────────────────────────────────────────────
+function startClientTimer() {
+  clearInterval(timerInterval);
+  if (!tableState?.turnStartedAt) return;
+  const DURATION = 120000;
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - tableState.turnStartedAt;
+    const remaining = Math.max(0, DURATION - elapsed);
+    const pct = (remaining / DURATION) * 100;
+    const bar = document.getElementById('timer-bar');
+    const txt = document.getElementById('timer-text');
+    if (!bar) return;
+    bar.style.width = pct + '%';
+    bar.classList.toggle('urgent', remaining < 30000);
+    const secs = Math.ceil(remaining / 1000);
+    txt.textContent = `${secs}s remaining`;
+    if (remaining === 0) clearInterval(timerInterval);
+  }, 500);
+}
+
+// ──────────────────────────────────────────────────────────────
+// GAME OVER
+// ──────────────────────────────────────────────────────────────
+function showGameOver(msg) {
+  clearInterval(timerInterval);
+  const o = document.getElementById('gameover-overlay');
+  const title = document.getElementById('go-title');
+  const sub = document.getElementById('go-sub');
+  const scores = document.getElementById('go-scores');
+  const restartBtn = document.getElementById('go-restart');
+
+  const isWinner = msg.winner?.id === myId;
+  title.textContent = isWinner ? '🎉 You Win!' : `${msg.winner?.name} Wins!`;
+  sub.textContent = isWinner ? 'Congratulations! Pure skill.' : 'Better luck next round!';
+
+  scores.innerHTML = `<tr><th>Player</th><th>Points</th></tr>` +
+    msg.scores.map(s => `<tr class="${s.id===msg.winner.id?'winner-row':''}">
+      <td>${s.id===msg.winner.id?'🏆 ':''}${s.name}</td><td>${s.id===msg.winner.id?'0 (Winner)':s.points}</td>
+    </tr>`).join('');
+
+  restartBtn.style.display = tableState?.hostId === myId ? 'inline-block' : 'none';
+  o.classList.add('show');
+}
+
+function closeGameover() {
+  document.getElementById('gameover-overlay').classList.remove('show');
+}
+
+function requestRestart() {
+  send({ type: 'restart_game' });
+  closeGameover();
+}
+
+// ──────────────────────────────────────────────────────────────
+// MISC UI
+// ──────────────────────────────────────────────────────────────
+function toggleGroups() {
+  groupsOpen = !groupsOpen;
+  document.getElementById('groups-panel').classList.toggle('open', groupsOpen);
+}
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chat-panel').classList.toggle('open', chatOpen);
+  if (chatOpen) { chatUnread = 0; document.getElementById('chat-unread').style.display = 'none'; }
+}
+
+function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  send({ type: 'chat', message: msg });
+  inp.value = '';
+}
+
+function addChatMsg(msg) {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + (msg.playerId === myId ? 'mine' : '');
+  div.innerHTML = `<span class="msg-name">${msg.playerName}: </span><span class="msg-text">${escHtml(msg.message)}</span>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  if (!chatOpen) {
+    chatUnread++;
+    const badge = document.getElementById('chat-unread');
+    badge.style.display = 'flex';
+    badge.textContent = chatUnread;
+  }
+}
+
+function showDiscardToast(name, card) {
+  const el = document.getElementById('discard-toast');
+  const suit = card.suit;
+  el.textContent = `${name} discarded ${card.rank}${suit}`;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+function notify(text, type='') {
+  const stack = document.getElementById('notif-stack');
+  const n = document.createElement('div');
+  n.className = 'notif ' + type;
+  n.textContent = text;
+  stack.appendChild(n);
+  setTimeout(() => n.remove(), 4000);
+}
+
+function leaveGame() {
+  if (confirm('Leave the game?')) {
+    if (ws) ws.close();
+    location.reload();
+  }
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Ping keepalive
+setInterval(() => { if (ws?.readyState === 1) send({ type: 'ping' }); }, 25000);
+</script>
+</body>
+</html>
